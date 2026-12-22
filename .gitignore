@@ -1,0 +1,16 @@
+# Scan output: contains weaknesses of real machines
+/History/
+/Reports/
+/Logs/
+*.log
+
+# Saved credentials
+*.cred.xml
+
+# Test output
+testResults.xml
+coverage.xml
+
+# Editor and OS files
+.vscode/
+Thumbs.db
