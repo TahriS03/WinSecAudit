@@ -7,25 +7,28 @@ function Get-WsaTarget{
             [Parameter(Mandatory, ParameterSetName = 'ByFile')]
             [string]$Path)
 
-        }
+        
         if ($Path -like '*.csv'){
             $names = (Import-Csv -Path $Path -ErrorAction Stop).ComputerName
         }
         elseif( $Path){
-            $names = GetContent -Path  $Path -ErrorAction Stop
+            $names = Get-Content -Path  $Path -ErrorAction Stop
         }
         else{
             $names = $ComputerName 
         }
-            # Remove spaces, empty lines and duplicates
-    $targets = $names |
+        $targets = $names |
         ForEach-Object { "$_".Trim() } |
         Where-Object { $_ -ne '' } |
         Sort-Object -Unique
 
     if (-not $targets) { throw 'No computer names found.' }
-
+            # Remove spaces, empty lines and duplicates
     $targets
+    }
+
+
+
         <#
     .SYNOPSIS
         Returns a clean list of computer names to scan.
