@@ -1,5 +1,5 @@
 @{
-    CisBenchmark = 'Cis microsoft windows 11 enterprise benchmark'
+    CisBenchmark = 'Cis microsoft windows 11 benchmark'
     CisVersion = '3.0.0'
     Checks           = @(
             @{
