@@ -1,6 +1,7 @@
 BeforeAll {
     . "$PSScriptRoot/../Checks/Test-WsaSmb1.ps1"
     . "$PSScriptRoot/../Private/ConvertTo-WsaCheckResult.ps1"
+    . "$PSScriptRoot/../Checks/Test-WsaLlmnr.ps1"
 }
 
 Describe 'Test-WsaSmb1' {
@@ -35,6 +36,26 @@ Describe 'Test-WsaSmb1' {
         $expected = 'CheckId', 'Name', 'CisId', 'CisVersion', 'Severity', 'Status', 'ActualValue', 'ExpectedValue', 'Reason', 'Recommendation', 'ComputerName'
         $result.PSObject.Properties.Name | Should -Be $expected
         $result.ComputerName | Should -Be $computer
+    }
+}
+Describe 'Test-WsaLlmnr' {
+    It 'gives <Expected> when the registry value is <Value>' -ForEach @(
+        @{ Value = 0; Expected = 'Pass' }
+        @{ Value = 1; Expected = 'Fail' }
+        @{ Value = $null; Expected = 'Fail' }
+    ) {
+        Mock Test-Path { $true }
+        Mock Get-ItemProperty { [pscustomobject]@{ EnableMulticast = $Value } }
+
+        (Test-WsaLlmnr -ExpectedValue 0).Status | Should -BeExactly $Expected
+    }
+
+    It 'fails when the policy key does not exist' {
+        Mock Test-Path { $false }
+
+        $result = Test-WsaLlmnr -ExpectedValue 0
+        $result.Status | Should -BeExactly 'Fail'
+        $result.ActualValue | Should -Be 'Not configured'
     }
 }
 }

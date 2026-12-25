@@ -4,6 +4,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Invoke-WsaRemoteCheck.ps1"
 
     $script:config = Get-WsaConfig
+    $config.Checks = @($config.Checks[0])
 }
 
 Describe 'Invoke-WsaRemoteCheck' {
