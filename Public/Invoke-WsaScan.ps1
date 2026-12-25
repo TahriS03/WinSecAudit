@@ -31,31 +31,32 @@ function Invoke-WsaScan {
     }
     if ($Credential) { $parameters.Credential = $Credential }
 
-        $machines = @(Invoke-WsaRemoteCheck @parameters)
+            $machines = @(Invoke-WsaRemoteCheck @parameters)
 
-    # Add the risk score, but not for a machine we could not reach
+    # Scan the ports. If Nmap fails, the rest of the scan still counts
+    $portScans = @()
+    try {
+        $portScans = @(Invoke-WsaNmapScan -ComputerName $targets -RiskyPort $config.RiskyPorts)
+    }
+    catch {
+        Write-Warning "Port scan skipped: $($_.Exception.Message)"
+    }
+
+    # Add the open ports and the risk score to every machine
     foreach ($machine in $machines) {
+        $ports = $null
         $score = $null
-        if ($machine.Reachable) { $score = Get-WsaRiskScore -Result $machine.Results }
-        $machine | Add-Member -NotePropertyName RiskScore -NotePropertyValue $score
+        $findings = @($machine.Results)
+
+        $portScan = $portScans | Where-Object { $_.ComputerName -eq $machine.ComputerName }
+        if ($portScan) {
+            $ports = @($portScan.Ports)
+            $findings += $ports
+        }
+        if ($machine.Reachable) { $score = Get-WsaRiskScore -Result $findings }
+
+        $machine | Add-Member -NotePropertyMembers @{ Ports = $ports; RiskScore = $score }
     }
 
     $machines
-        <#
-    .SYNOPSIS
-        Scans Windows machines against the CIS baseline. Only reads, never changes anything.
-    .PARAMETER ComputerName
-        One or more machines to scan.
-    .PARAMETER Path
-        A text or CSV file with the machines to scan.
-    .PARAMETER Credential
-        Optional account to connect with.
-    .PARAMETER ThrottleLimit
-        How many machines are scanned at the same time.
-    .EXAMPLE
-        Invoke-WsaScan -ComputerName CLIENT01, CLIENT02
-    .EXAMPLE
-        Invoke-WsaScan -Path ./targets.txt -Credential (Get-Credential)
-    #>
-    
 }

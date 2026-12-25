@@ -4,6 +4,9 @@ BeforeAll {
 
 Describe 'Invoke-WsaScan' {
     BeforeEach {
+         Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
+        Mock Invoke-WsaNmapScan { } -ModuleName WinSecAudit
+        $names = 'PC1', 'PC2'
         Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
         $names = 'PC1', 'PC2'
     }
@@ -41,6 +44,30 @@ Describe 'Invoke-WsaScan' {
         $machines = Invoke-WsaScan -ComputerName $names
         $machines[0].RiskScore | Should -Be 10
         $machines[1].RiskScore | Should -BeNullOrEmpty
+    }
+        It 'adds the open ports to the machine and to the score' {
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ Status = 'Fail'; Severity = 'High' }) }
+        }
+        Mock Invoke-WsaNmapScan -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Ports = @([pscustomobject]@{ Port = 3389; Status = 'Fail'; Severity = 'Medium' }) }
+        }
+
+        $machine = Invoke-WsaScan -ComputerName $names
+        $machine.Ports[0].Port | Should -Be 3389
+        $machine.RiskScore | Should -Be 15
+    }
+
+    It 'gives a warning and continues when Nmap fails' {
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ Status = 'Fail'; Severity = 'High' }) }
+        }
+        Mock Invoke-WsaNmapScan -ModuleName WinSecAudit { throw 'Nmap is not installed' }
+        Mock Write-Warning -ModuleName WinSecAudit { }
+
+        $machine = Invoke-WsaScan -ComputerName $names
+        $machine.RiskScore | Should -Be 10
+        Should -Invoke Write-Warning -ModuleName WinSecAudit -Times 1 -Exactly
     }
 
 }
