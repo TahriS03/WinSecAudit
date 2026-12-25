@@ -40,6 +40,13 @@ function Invoke-WsaScan {
     # What do we check?
     $config = Get-WsaConfig
 
+    # Is everything ready? Stop now, not after a long scan
+    $problems = @(Test-WsaPrerequisite -Config $config -HistoryPath $HistoryPath)
+    foreach ($problem in $problems) {
+        if ($problem.Required) { throw $problem.Message }
+        Write-Warning $problem.Message
+    }
+
     # Which machines?
     if ($Path) {
         $targets = Get-WsaTarget -Path $Path
@@ -55,8 +62,10 @@ function Invoke-WsaScan {
     $folder = (New-Item -ItemType Directory -Path $folder -Force -ErrorAction Stop).FullName
     $log = Join-Path -Path $folder -ChildPath 'scan.log'
     Write-WsaLog -Path $log -Message "Scan started: $($targets -join ', ')"
+    foreach ($problem in $problems) { Write-WsaLog -Path $log -Level WARNING -Message $problem.Message }
 
     # Run the checks
+    Write-Progress -Activity 'WinSecAudit' -Status "Step 1 of 3: checking $(@($targets).Count) machine(s)" -PercentComplete 10
     $parameters = @{
         ComputerName  = $targets
         Config        = $config
@@ -67,14 +76,19 @@ function Invoke-WsaScan {
     $machines = @(Invoke-WsaRemoteCheck @parameters)
 
     # Scan the ports. If Nmap fails, the rest of the scan still counts
+    Write-Progress -Activity 'WinSecAudit' -Status 'Step 2 of 3: scanning ports' -PercentComplete 60
     $portScans = @()
-    try {
-        $portScans = @(Invoke-WsaNmapScan -ComputerName $targets -RiskyPort $config.RiskyPorts)
+    if ($problems.Name -notcontains 'Nmap') {
+        try {
+            $portScans = @(Invoke-WsaNmapScan -ComputerName $targets -RiskyPort $config.RiskyPorts)
+        }
+        catch {
+            Write-Warning "Port scan skipped: $($_.Exception.Message)"
+            Write-WsaLog -Path $log -Level WARNING -Message "Port scan skipped: $($_.Exception.Message)"
+        }
     }
-    catch {
-        Write-Warning "Port scan skipped: $($_.Exception.Message)"
-        Write-WsaLog -Path $log -Level WARNING -Message "Port scan skipped: $($_.Exception.Message)"
-    }
+
+    Write-Progress -Activity 'WinSecAudit' -Status 'Step 3 of 3: writing the report' -PercentComplete 90
 
     # Add the open ports and the risk score to every machine
     foreach ($machine in $machines) {
@@ -128,6 +142,9 @@ function Invoke-WsaScan {
     Export-WsaReport -Scan $scan -Path $scan.ReportFile | Out-Null
     $scan | ConvertTo-Json -Depth 6 | Set-Content -Path (Join-Path -Path $folder -ChildPath 'scan.json') -Encoding utf8 -ErrorAction Stop
     Write-WsaLog -Path $log -Message "Scan finished: $($scan.ReportFile)"
+
+    Write-Progress -Activity 'WinSecAudit' -Completed
+    Write-WsaSummary -Scan $scan
 
     $scan
 }

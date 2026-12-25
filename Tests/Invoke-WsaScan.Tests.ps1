@@ -8,6 +8,8 @@ Describe 'Invoke-WsaScan' {
         Mock Invoke-WsaNmapScan { } -ModuleName WinSecAudit
         Mock Save-WsaScan { } -ModuleName WinSecAudit
         Mock Get-WsaLastScan { } -ModuleName WinSecAudit
+        Mock Test-WsaPrerequisite { } -ModuleName WinSecAudit
+        Mock Write-WsaSummary { } -ModuleName WinSecAudit
         $names = 'PC1', 'PC2'
 
         # Tests write their reports in a temporary folder
@@ -114,5 +116,26 @@ Describe 'Invoke-WsaScan' {
         $log = Get-Content -Path "$folder/scan.log" -Raw
         $log | Should -Match '\[ERROR\] PC1 WSA-010: No BitLocker here'
         $log | Should -Match '\[WARNING\] PC2 skipped: No answer'
+    }
+
+    It 'stops before the scan when something required is missing' {
+        Mock Test-WsaPrerequisite -ModuleName WinSecAudit {
+            [pscustomobject]@{ Name = 'History'; Required = $true; Message = 'Cannot write' }
+        }
+
+        { Invoke-WsaScan -ComputerName $names } | Should -Throw '*Cannot write*'
+        Should -Invoke Invoke-WsaRemoteCheck -ModuleName WinSecAudit -Times 0 -Exactly
+    }
+
+    It 'still runs the checks when Nmap is missing' {
+        Mock Test-WsaPrerequisite -ModuleName WinSecAudit {
+            [pscustomobject]@{ Name = 'Nmap'; Required = $false; Message = 'No Nmap' }
+        }
+        Mock Write-Warning -ModuleName WinSecAudit { }
+
+        Invoke-WsaScan -ComputerName $names
+        Should -Invoke Invoke-WsaRemoteCheck -ModuleName WinSecAudit -Times 1 -Exactly
+        Should -Invoke Invoke-WsaNmapScan -ModuleName WinSecAudit -Times 0 -Exactly
+        Should -Invoke Write-Warning -ModuleName WinSecAudit -Times 1 -Exactly
     }
 }
