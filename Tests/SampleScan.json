@@ -1,0 +1,28 @@
+{
+  "ScanDate": "2026-12-25 18:00",
+  "PreviousDate": "2026-12-18 18:00",
+  "CisVersion": "CIS Windows 11 Enterprise v3.0.0",
+  "Machines": [
+    {
+      "ComputerName": "CLIENT01", "Reachable": true, "Reason": null, "RiskScore": 15,
+      "Results": [
+        { "CheckId": "WSA-001", "Name": "SMBv1 disabled", "CisId": "18.4.4", "Severity": "High", "Status": "Pass", "ActualValue": false, "ExpectedValue": false, "Reason": "SMBv1 is off.", "Recommendation": "Disable SMBv1." },
+        { "CheckId": "WSA-006", "Name": "RDP protected with NLA", "CisId": "18.10.56.3.9.4", "Severity": "High", "Status": "Fail", "ActualValue": 0, "ExpectedValue": 1, "Reason": "NLA is off.", "Recommendation": "Turn on Network Level Authentication." },
+        { "CheckId": "WSA-010", "Name": "BitLocker on the Windows drive", "CisId": "18.10.9 (section)", "Severity": "High", "Status": "Error", "ActualValue": null, "ExpectedValue": "On", "Reason": "BitLocker is not available on this machine.", "Recommendation": "Turn on BitLocker." }
+      ],
+      "Ports": [ { "Port": 3389, "Service": "RDP", "Severity": "Medium", "Status": "Fail", "Recommendation": "Allow RDP only from admin machines." } ]
+    },
+    { "ComputerName": "CLIENT02", "Reachable": false, "Reason": "The machine does not answer.", "RiskScore": null, "Results": [], "Ports": null }
+  ],
+  "Comparison": [
+    {
+      "ComputerName": "CLIENT01", "State": "Known", "ScoreChange": 5,
+      "Changes": [
+        { "Id": "WSA-001", "Name": "SMBv1 disabled", "State": "Fixed" },
+        { "Id": "WSA-006", "Name": "RDP protected with NLA", "State": "New finding" },
+        { "Id": "Port 3389", "Name": "RDP", "State": "New port" }
+      ]
+    },
+    { "ComputerName": "CLIENT02", "State": "Missing", "ScoreChange": null, "Changes": [] }
+  ]
+}

@@ -1,7 +1,7 @@
 @{
     # The CIS document that the check numbers come from
     CisBenchmark = 'CIS Microsoft Windows 11 Enterprise Benchmark'
-    CisVersion   = '3.0.0'
+    CisVersion   = 'CIS Windows 11 Enteriprise v3.0.0'
 
     # One entry per check
     Checks       = @(

@@ -1,27 +1,102 @@
-function Get-WsaRiskScore {
+function Export-WsaReport {
     <#
     .SYNOPSIS
-        Calculates the risk score of one machine, from 0 (safe) to 100 (high risk).
-    .PARAMETER Result
-        All check results of the machine.
-    .EXAMPLE
-        Get-WsaRiskScore -Result $machine.Results
+        Writes a scan to an HTML report and returns the path.
+    .PARAMETER Scan
+        The scan object from Invoke-WsaScan.
+    .PARAMETER Path
+        The HTML file to write.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [AllowEmptyCollection()]
-        [object[]]$Result
+        [pscustomobject]$Scan,
+
+        [Parameter(Mandatory)]
+        [string]$Path
     )
 
-    $points = @{ High = 10; Medium = 5; Low = 1 }
-    $score = 0
+    # 1. What changed since the previous scan
+    $body = @('<h1>WinSecAudit report</h1>')
+    $body += "<p>Scan of $($Scan.ScanDate) | Baseline: $($Scan.CisVersion)</p>"
+    $body += '<h2>What changed</h2>'
 
-    # Only a Fail counts: a Pass is safe, and an Error is unknown
-    foreach ($item in $Result) {
-        if ($item.Status -eq 'Fail') { $score += $points[$item.Severity] }
+    if ($null -eq $Scan.Comparison) {
+        $body += '<p>There is no previous scan to compare with.</p>'
+    }
+    else {
+        $body += "<p>Compared with the scan of $($Scan.PreviousDate)</p>"
+        $body += $Scan.Comparison | Select-Object ComputerName, State, ScoreChange,
+            @{ Name = 'Fixed'; Expression = { @($_.Changes | Where-Object State -EQ 'Fixed').Count } },
+            @{ Name = 'New findings'; Expression = { @($_.Changes | Where-Object State -EQ 'New finding').Count } },
+            @{ Name = 'Still open'; Expression = { @($_.Changes | Where-Object State -EQ 'Open').Count } } |
+            ConvertTo-Html -Fragment
+
+        # Open is only counted above: those findings are in the details already
+        $changes = foreach ($machine in $Scan.Comparison) {
+            $machine.Changes | Where-Object State -NE 'Open' |
+                Select-Object @{ Name = 'ComputerName'; Expression = { $machine.ComputerName } }, Id, Name, State
+        }
+        if ($changes) { $body += $changes | ConvertTo-Html -Fragment }
     }
 
-    # Never higher than 100
-    [math]::Min($score, 100)
+    # 2. Overview: one row per machine, highest risk first
+    $body += '<h2>Overview</h2>'
+    $body += $Scan.Machines | Sort-Object -Property RiskScore -Descending | Select-Object ComputerName, Reachable, RiskScore,
+        @{ Name = 'Failed checks'; Expression = { if ($_.Reachable) { @($_.Results | Where-Object Status -EQ 'Fail').Count } else { 'unknown' } } },
+        @{ Name = 'Errors'; Expression = { if ($_.Reachable) { @($_.Results | Where-Object Status -EQ 'Error').Count } else { 'unknown' } } },
+        @{ Name = 'Risky ports'; Expression = { if ($null -eq $_.Ports) { 'unknown' } else { @($_.Ports).Count } } } |
+        ConvertTo-Html -Fragment
+
+    # 3. Details per machine, problems first
+    $statusOrder = @{ Fail = 0; Error = 1; Pass = 2 }
+    $severityOrder = @{ High = 0; Medium = 1; Low = 2 }
+
+    foreach ($machine in $Scan.Machines) {
+        $body += "<h2>$([System.Net.WebUtility]::HtmlEncode($machine.ComputerName))</h2>"
+
+        if ($machine.Reachable) {
+            $body += $machine.Results |
+                Sort-Object -Property { $statusOrder[$_.Status] }, { $severityOrder[$_.Severity] } |
+                Select-Object CheckId, Name, Severity, Status,
+                    @{ Name = 'Found'; Expression = { $_.ActualValue -join ', ' } },
+                    @{ Name = 'Expected'; Expression = { $_.ExpectedValue -join ', ' } },
+                    Reason,
+                    @{ Name = 'How to fix'; Expression = { if ($_.Status -eq 'Fail') { $_.Recommendation } } },
+                    CisId |
+                ConvertTo-Html -Fragment
+        }
+        else {
+            $body += "<p>Not reachable, so not checked: $([System.Net.WebUtility]::HtmlEncode($machine.Reason))</p>"
+        }
+
+        if ($machine.Ports) {
+            $body += $machine.Ports | Select-Object Port, Service, Severity, Status, Recommendation | ConvertTo-Html -Fragment
+        }
+        elseif ($null -eq $machine.Ports) { $body += '<p>The ports were not scanned.</p>' }
+        else { $body += '<p>No risky open ports found.</p>' }
+    }
+
+    # 4. Give every status a color
+    $body = $body -replace '<td>(Fail|New finding|New port)</td>', '<td class="bad">$1</td>'
+    $body = $body -replace '<td>(Pass|Fixed|Closed port)</td>', '<td class="good">$1</td>'
+    $body = $body -replace '<td>(Error|Missing|Not measurable)</td>', '<td class="unknown">$1</td>'
+
+    # 5. Put it in one file. The CSS goes inside, so you can mail the report as one file
+    $css = Get-Content -Path "$PSScriptRoot/../Config/Report.css" -Raw -ErrorAction Stop
+    $folder = Split-Path -Path $Path -Parent
+    if ($folder) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+
+    @"
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>WinSecAudit report</title><style>$css</style></head>
+<body>
+$($body -join "`n")
+</body>
+</html>
+"@ | Set-Content -Path $Path -Encoding utf8 -ErrorAction Stop
+
+    $Path
 }
