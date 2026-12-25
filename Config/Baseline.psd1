@@ -95,5 +95,24 @@
             ExpectedValue  = 'On'
             Recommendation = 'Turn on BitLocker for the Windows drive and store the recovery key safely'
         }
+                @{
+            CheckId        = 'WSA-011'
+            Name           = 'Only allowed local administrators'
+            Function       = 'Test-WsaLocalAdmin'
+            CisId          = 'n/a'
+            Severity       = 'High'
+            ExpectedValue  = @('Administrator', 'Domain Admins')
+            Recommendation = 'Remove accounts that do not need it from the local Administrators group'
+        }
+        @{
+            CheckId        = 'WSA-012'
+            Name           = 'Minimum password length'
+            Function       = 'Test-WsaPasswordLength'
+            CisId          = '1.1.4'
+            Severity       = 'Medium'
+            ExpectedValue  = 14
+            Recommendation = 'Set "Minimum password length" to 14 or more in the domain password policy'
+        }
     )
+
 }
