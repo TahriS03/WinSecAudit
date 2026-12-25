@@ -48,5 +48,5 @@ function Invoke-WsaScan {
     .EXAMPLE
         Invoke-WsaScan -Path ./targets.txt -Credential (Get-Credential)
     #>
-
+    
 }

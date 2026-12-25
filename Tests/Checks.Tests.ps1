@@ -15,7 +15,7 @@ Describe 'Test-WsaSmb1' {
         Mock Get-SmbServerConfiguration { [pscustomobject]@{ EnableSMB1Protocol = $true } }
 
         $result = Test-WsaSmb1 -ExpectedValue $false
-        $result.Status | Should -BeExactly 'fail'
+        $result.Status | Should -BeExactly 'Fail'
         $result.ActualValue | Should -BeTrue
     }
 

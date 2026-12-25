@@ -7,7 +7,7 @@ Function Test-WsaSmb1{
     if ($actual -eq $ExpectedValue)
      {$status = 'pass'} 
      else{
-        $status = 'fail'
+        $status = 'Fail'
      } 
      if($actual){
         $reason = 'Smbv1 is turned on.'

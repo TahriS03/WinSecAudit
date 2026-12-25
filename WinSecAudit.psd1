@@ -8,7 +8,7 @@
     PowerShellVersion = '7.0'
 
     # What users of the module can see
-    FunctionsToExport = @()
+    FunctionsToExport = @('Invoke-WsaScan')
     CmdletsToExport   = @()
     VariablesToExport = @()
     AliasesToExport   = @()
