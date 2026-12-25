@@ -19,7 +19,7 @@ function Get-WsaConfig {
     if (-not $config.CisVersion) { throw "Baseline '$Path' has no CisVersion." }
     if (-not $config.Checks) { throw "Baseline '$Path' has no checks." }
 
-    $requiredKeys = 'CheckId', 'Name', 'Function', 'CisId', 'Severity', 'ExpectedValue', 'Recommendation'
+    $requiredKeys = 'CheckId', 'Name', 'Function', 'CisId', 'Severity', 'ExpectedValue', 'WhyItMatters', 'Recommendation'
 
     foreach ($check in $config.Checks) {
         foreach ($key in $requiredKeys) {
@@ -40,4 +40,3 @@ function Get-WsaConfig {
     Write-Verbose "Loaded $($config.Checks.Count) check(s) from '$Path'."
     $config
 }
-

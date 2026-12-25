@@ -1,9 +1,9 @@
 BeforeAll {
     . "$PSScriptRoot/../Checks/Test-WsaSmb1.ps1"
-    . "$PSScriptRoot/../Private/ConvertTo-WsaCheckResult.ps1"
     . "$PSScriptRoot/../Checks/Test-WsaLlmnr.ps1"
     . "$PSScriptRoot/../Checks/Test-WsaScriptBlockLogging.ps1"
     . "$PSScriptRoot/../Checks/Test-WsaAutoRun.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-WsaCheckResult.ps1"
 }
 
 Describe 'Test-WsaSmb1' {
@@ -11,10 +11,11 @@ Describe 'Test-WsaSmb1' {
         Mock Get-SmbServerConfiguration { [pscustomobject]@{ EnableSMB1Protocol = $false } }
 
         $result = Test-WsaSmb1 -ExpectedValue $false
-        $result.Status | Should -BeExactly 'pass'
+        $result.Status | Should -BeExactly 'Pass'
         $result.ActualValue | Should -BeFalse
     }
-        It 'fails when SMBv1 is on' {
+
+    It 'fails when SMBv1 is on' {
         Mock Get-SmbServerConfiguration { [pscustomobject]@{ EnableSMB1Protocol = $true } }
 
         $result = Test-WsaSmb1 -ExpectedValue $false
@@ -27,19 +28,24 @@ Describe 'Test-WsaSmb1' {
 
         { Test-WsaSmb1 -ExpectedValue $false } | Should -Throw '*Access is denied*'
     }
-    Describe 'ConvertTo-WsaCheckResult' {
+}
+
+Describe 'ConvertTo-WsaCheckResult' {
     It 'returns exactly the 11 fields of the contract' {
-        $computer = 'PC1'
-        $check = @{ CheckId = 'T-1'; Name = 'Test'; CisId = '1.1'; Severity = 'High'; ExpectedValue = $false; Recommendation = 'Fix it' }
+        $check = @{ CheckId = 'T-1'; Name = 'Test'; CisId = '1.1'; Severity = 'High'; ExpectedValue = $false; WhyItMatters = 'It is risky.'; Recommendation = 'Fix it' }
         $measurement = [pscustomobject]@{ Status = 'Fail'; ActualValue = $true; Reason = 'It is on.' }
+
+        $computer = 'PC1'
 
         $result = ConvertTo-WsaCheckResult -Check $check -Measurement $measurement -CisVersion '3.0.0' -ComputerName $computer
 
         $expected = 'CheckId', 'Name', 'CisId', 'CisVersion', 'Severity', 'Status', 'ActualValue', 'ExpectedValue', 'Reason', 'Recommendation', 'ComputerName'
         $result.PSObject.Properties.Name | Should -Be $expected
         $result.ComputerName | Should -Be $computer
+        $result.Reason | Should -Be 'It is on. It is risky.'
     }
 }
+
 Describe 'Test-WsaLlmnr' {
     It 'gives <Expected> when the registry value is <Value>' -ForEach @(
         @{ Value = 0; Expected = 'Pass' }
@@ -59,8 +65,8 @@ Describe 'Test-WsaLlmnr' {
         $result.Status | Should -BeExactly 'Fail'
         $result.ActualValue | Should -Be 'Not configured'
     }
-
 }
+
 Describe 'Test-WsaScriptBlockLogging' {
     It 'gives <Expected> when the registry value is <Value>' -ForEach @(
         @{ Value = 1; Expected = 'Pass' }
@@ -101,5 +107,4 @@ Describe 'Test-WsaAutoRun' {
         $result.Status | Should -BeExactly 'Fail'
         $result.ActualValue | Should -Be 'Not configured'
     }
-}
 }

@@ -89,6 +89,7 @@ Describe 'Invoke-WsaScan' {
     It 'compares with the scan before this one' {
         Mock Get-WsaLastScan -ModuleName WinSecAudit {
             [pscustomobject]@{
+                ScanDate = '2026-12-18 18:00'
                 Machines = @([pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ CheckId = 'WSA-001'; Status = 'Fail' }) })
             }
         }

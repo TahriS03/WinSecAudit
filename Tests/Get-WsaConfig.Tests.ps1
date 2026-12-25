@@ -9,7 +9,7 @@ BeforeAll {
         $path
     }
 
-    $script:goodCheck = "@{ CheckId = 'T-1'; Name = 'Test'; Function = 'Test-Something'; CisId = '1.1'; Severity = 'High'; ExpectedValue = `$false; Recommendation = 'Fix it' }"
+    $script:goodCheck = "@{ CheckId = 'T-1'; Name = 'Test'; Function = 'Test-Something'; CisId = '1.1'; Severity = 'High'; ExpectedValue = `$false; WhyItMatters = 'It is risky'; Recommendation = 'Fix it' }"
 }
 
 Describe 'Get-WsaConfig' {

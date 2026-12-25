@@ -30,6 +30,12 @@ Describe 'Export-WsaReport' {
         Get-Content -Path $file -Raw | Should -Match 'no previous scan'
     }
 
+    It 'says so when no machine could be compared' {
+        $scan.Comparison = @()
+        Export-WsaReport -Scan $scan -Path $file
+        Get-Content -Path $file -Raw | Should -Match 'Nothing to compare'
+    }
+
     It 'never puts code from a scanned machine in the report' {
         $scan.Machines[0].Results[0].Reason = '<b>hacked</b>'
         $scan.Machines[1].Reason = '<b>hacked</b>'

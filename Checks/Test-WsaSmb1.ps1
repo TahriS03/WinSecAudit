@@ -5,7 +5,7 @@ Function Test-WsaSmb1{
     $actual = (Get-SmbServerConfiguration -ErrorAction Stop ).EnableSMB1Protocol
 
     if ($actual -eq $ExpectedValue)
-     {$status = 'pass'} 
+     {$status = 'Pass'} 
      else{
         $status = 'Fail'
      } 

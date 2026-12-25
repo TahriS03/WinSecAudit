@@ -19,14 +19,17 @@ function Export-WsaReport {
 
     # 1. What changed since the previous scan
     $body = @('<h1>WinSecAudit report</h1>')
-    $body += "<p>Scan of $($Scan.ScanDate) | Baseline: $($Scan.CisVersion)</p>"
+    $body += "<p>Scan of $(Get-Date -Date $Scan.ScanDate -Format 'yyyy-MM-dd HH:mm') | Baseline: $($Scan.CisVersion)</p>"
     $body += '<h2>What changed</h2>'
 
     if ($null -eq $Scan.Comparison) {
         $body += '<p>There is no previous scan to compare with.</p>'
     }
+    elseif (@($Scan.Comparison).Count -eq 0) {
+        $body += '<p>Nothing to compare: no machine was reachable in this scan or the previous one.</p>'
+    }
     else {
-        $body += "<p>Compared with the scan of $($Scan.PreviousDate)</p>"
+        $body += "<p>Compared with the scan of $(Get-Date -Date $Scan.PreviousDate -Format 'yyyy-MM-dd HH:mm')</p>"
         $body += $Scan.Comparison | Select-Object ComputerName, State, ScoreChange,
             @{ Name = 'Fixed'; Expression = { @($_.Changes | Where-Object State -EQ 'Fixed').Count } },
             @{ Name = 'New findings'; Expression = { @($_.Changes | Where-Object State -EQ 'New finding').Count } },
