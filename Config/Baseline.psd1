@@ -68,5 +68,32 @@
             ExpectedValue  = $true
             Recommendation = 'Run: Set-NetFirewallProfile -All -Enabled True'
         }
+                @{
+            CheckId        = 'WSA-008'
+            Name           = 'Guest account disabled'
+            Function       = 'Test-WsaGuestAccount'
+            CisId          = '2.3.1.2'
+            Severity       = 'Medium'
+            ExpectedValue  = $false
+            Recommendation = 'Run: Get-LocalUser | Where-Object SID -Like "*-501" | Disable-LocalUser'
+        }
+        @{
+            CheckId        = 'WSA-009'
+            Name           = 'Defender real-time protection on'
+            Function       = 'Test-WsaDefender'
+            CisId          = '18.10.42.10.2'
+            Severity       = 'High'
+            ExpectedValue  = $true
+            Recommendation = 'Run: Set-MpPreference -DisableRealtimeMonitoring $false'
+        }
+        @{
+            CheckId        = 'WSA-010'
+            Name           = 'BitLocker on the Windows drive'
+            Function       = 'Test-WsaBitLocker'
+            CisId          = '18.10.9 (section)'
+            Severity       = 'Medium'
+            ExpectedValue  = 'On'
+            Recommendation = 'Turn on BitLocker for the Windows drive and store the recovery key safely'
+        }
     )
 }
