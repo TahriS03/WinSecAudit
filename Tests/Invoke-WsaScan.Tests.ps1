@@ -7,11 +7,11 @@ Describe 'Invoke-WsaScan' {
         Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
         Mock Invoke-WsaNmapScan { } -ModuleName WinSecAudit
         Mock Save-WsaScan { } -ModuleName WinSecAudit
-        $names = 'PC1', 'PC2'
-        Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
+        Mock Get-WsaLastScan { } -ModuleName WinSecAudit
         $names = 'PC1', 'PC2'
     }
-        It 'scans the machines you name' {
+
+    It 'scans the machines you name' {
         Invoke-WsaScan -ComputerName $names
         Should -Invoke Invoke-WsaRemoteCheck -ModuleName WinSecAudit -Times 1 -Exactly -ParameterFilter {
             "$ComputerName" -eq 'PC1 PC2' -and $ThrottleLimit -eq 32
@@ -25,7 +25,8 @@ Describe 'Invoke-WsaScan' {
             "$ComputerName" -eq 'PC1 PC2'
         }
     }
-        It 'passes the credential on' {
+
+    It 'passes the credential on' {
         $account = [pscredential]::new('LAB\admin', [securestring]::new())
         Invoke-WsaScan -ComputerName $names -Credential $account
         Should -Invoke Invoke-WsaRemoteCheck -ModuleName WinSecAudit -Times 1 -Exactly -ParameterFilter {
@@ -36,17 +37,19 @@ Describe 'Invoke-WsaScan' {
     It 'refuses names and a file together' {
         { Invoke-WsaScan -ComputerName $names -Path 'targets.txt' } | Should -Throw
     }
-        It 'adds a risk score, but not for an unreachable machine' {
+
+    It 'adds a risk score, but not for an unreachable machine' {
         Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
             [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ Status = 'Fail'; Severity = 'High' }) }
             [pscustomobject]@{ ComputerName = 'PC2'; Reachable = $false; Results = @() }
         }
 
-        $machines = Invoke-WsaScan -ComputerName $names
+        $machines = (Invoke-WsaScan -ComputerName $names).Machines
         $machines[0].RiskScore | Should -Be 10
         $machines[1].RiskScore | Should -BeNullOrEmpty
     }
-        It 'adds the open ports to the machine and to the score' {
+
+    It 'adds the open ports to the machine and to the score' {
         Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
             [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ Status = 'Fail'; Severity = 'High' }) }
         }
@@ -54,7 +57,7 @@ Describe 'Invoke-WsaScan' {
             [pscustomobject]@{ ComputerName = 'PC1'; Ports = @([pscustomobject]@{ Port = 3389; Status = 'Fail'; Severity = 'Medium' }) }
         }
 
-        $machine = Invoke-WsaScan -ComputerName $names
+        $machine = (Invoke-WsaScan -ComputerName $names).Machines
         $machine.Ports[0].Port | Should -Be 3389
         $machine.RiskScore | Should -Be 15
     }
@@ -66,13 +69,30 @@ Describe 'Invoke-WsaScan' {
         Mock Invoke-WsaNmapScan -ModuleName WinSecAudit { throw 'Nmap is not installed' }
         Mock Write-Warning -ModuleName WinSecAudit { }
 
-        $machine = Invoke-WsaScan -ComputerName $names
+        $machine = (Invoke-WsaScan -ComputerName $names).Machines
         $machine.RiskScore | Should -Be 10
         Should -Invoke Write-Warning -ModuleName WinSecAudit -Times 1 -Exactly
     }
-        It 'saves the scan in the history folder' {
+
+    It 'saves the scan in the history folder' {
         Invoke-WsaScan -ComputerName $names -HistoryPath 'TestHistory'
         Should -Invoke Save-WsaScan -ModuleName WinSecAudit -Times 1 -Exactly -ParameterFilter { $Path -eq 'TestHistory' }
     }
 
+    It 'has no comparison on the first scan' {
+        (Invoke-WsaScan -ComputerName $names).Comparison | Should -BeNullOrEmpty
+    }
+
+    It 'compares with the scan before this one' {
+        Mock Get-WsaLastScan -ModuleName WinSecAudit {
+            [pscustomobject]@{
+                Machines = @([pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ CheckId = 'WSA-001'; Status = 'Fail' }) })
+            }
+        }
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ CheckId = 'WSA-001'; Status = 'Pass' }) }
+        }
+
+        (Invoke-WsaScan -ComputerName $names).Comparison.Changes.State | Should -Be 'Fixed'
+    }
 }

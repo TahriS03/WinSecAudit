@@ -59,9 +59,22 @@ function Invoke-WsaScan {
 
         $machine | Add-Member -NotePropertyMembers @{ Ports = $ports; RiskScore = $score }
     }
-        # Save this scan, so the next one can be compared with it
+           # Compare with the previous scan. Read it before saving, or we compare the scan with itself
+    $comparison = $null
+    $previous = Get-WsaLastScan -Path $HistoryPath
+    if ($previous) {
+        $comparison = @(Compare-WsaScan -Current $machines -Previous @($previous.Machines))
+    }
+
+    # Save this scan for next time
     $file = Save-WsaScan -Machine $machines -CisVersion $config.CisVersion -Path $HistoryPath
     Write-Verbose "Scan saved in '$file'."
 
-    $machines
+    [pscustomobject]@{
+        ScanDate     = Get-Date
+        PreviousDate = $previous.ScanDate
+        CisVersion   = $config.CisVersion
+        Machines     = $machines
+        Comparison   = $comparison
+    }
 }
