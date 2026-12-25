@@ -9,6 +9,9 @@ Describe 'Invoke-WsaScan' {
         Mock Save-WsaScan { } -ModuleName WinSecAudit
         Mock Get-WsaLastScan { } -ModuleName WinSecAudit
         $names = 'PC1', 'PC2'
+
+        # Tests write their reports in a temporary folder
+        $PSDefaultParameterValues = @{ 'Invoke-WsaScan:ReportPath' = "$TestDrive/Reports" }
     }
 
     It 'scans the machines you name' {
@@ -90,9 +93,25 @@ Describe 'Invoke-WsaScan' {
             }
         }
         Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
-            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ CheckId = 'WSA-001'; Status = 'Pass' }) }
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ CheckId = 'WSA-001'; Severity = 'High'; Status = 'Pass' }) }
         }
 
         (Invoke-WsaScan -ComputerName $names).Comparison.Changes.State | Should -Be 'Fixed'
+    }
+
+    It 'writes the report, the JSON export and the log' {
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ CheckId = 'WSA-010'; Severity = 'High'; Status = 'Error'; Reason = 'No BitLocker here' }) }
+            [pscustomobject]@{ ComputerName = 'PC2'; Reachable = $false; Reason = 'No answer'; Results = @() }
+        }
+
+        $scan = Invoke-WsaScan -ComputerName $names -ReportPath "$TestDrive/Export"
+        $folder = Split-Path -Path $scan.ReportFile -Parent
+
+        $scan.ReportFile | Should -Exist
+        (Get-Content -Path "$folder/scan.json" -Raw | ConvertFrom-Json).SchemaVersion | Should -Be 1
+        $log = Get-Content -Path "$folder/scan.log" -Raw
+        $log | Should -Match '\[ERROR\] PC1 WSA-010: No BitLocker here'
+        $log | Should -Match '\[WARNING\] PC2 skipped: No answer'
     }
 }

@@ -1,4 +1,24 @@
 function Invoke-WsaScan {
+    <#
+    .SYNOPSIS
+        Scans Windows machines against the CIS baseline. Only reads, never changes anything.
+    .PARAMETER ComputerName
+        One or more machines to scan.
+    .PARAMETER Path
+        A text or CSV file with the machines to scan.
+    .PARAMETER Credential
+        Optional account to connect with.
+    .PARAMETER ThrottleLimit
+        How many machines are scanned at the same time.
+    .PARAMETER HistoryPath
+        The folder where every scan is saved as JSON, to compare with next time.
+    .PARAMETER ReportPath
+        The folder for the reports. Every scan gets its own folder with report.html, scan.json and scan.log.
+    .EXAMPLE
+        Invoke-WsaScan -ComputerName CLIENT01, CLIENT02
+    .EXAMPLE
+        Invoke-WsaScan -Path ./targets.txt -Credential (Get-Credential)
+    #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory, ParameterSetName = 'ByName')]
@@ -11,10 +31,13 @@ function Invoke-WsaScan {
 
         [ValidateRange(1, 256)]
         [int]$ThrottleLimit = 32,
-        [string]$HistoryPath = "$PSScriptRoot/../History"       
-       
+
+        [string]$HistoryPath = "$PSScriptRoot/../History",
+
+        [string]$ReportPath = "$PSScriptRoot/../Reports"
     )
-        # What do we check?
+
+    # What do we check?
     $config = Get-WsaConfig
 
     # Which machines?
@@ -25,7 +48,15 @@ function Invoke-WsaScan {
         $targets = Get-WsaTarget -ComputerName $ComputerName
     }
     Write-Verbose "Scanning $(@($targets).Count) machine(s)."
-        # Run the checks
+
+    # Every scan gets its own report folder
+    $scanDate = Get-Date
+    $folder = Join-Path -Path $ReportPath -ChildPath "scan-$($scanDate.ToString('yyyyMMdd-HHmmss'))"
+    $folder = (New-Item -ItemType Directory -Path $folder -Force -ErrorAction Stop).FullName
+    $log = Join-Path -Path $folder -ChildPath 'scan.log'
+    Write-WsaLog -Path $log -Message "Scan started: $($targets -join ', ')"
+
+    # Run the checks
     $parameters = @{
         ComputerName  = $targets
         Config        = $config
@@ -33,7 +64,7 @@ function Invoke-WsaScan {
     }
     if ($Credential) { $parameters.Credential = $Credential }
 
-            $machines = @(Invoke-WsaRemoteCheck @parameters)
+    $machines = @(Invoke-WsaRemoteCheck @parameters)
 
     # Scan the ports. If Nmap fails, the rest of the scan still counts
     $portScans = @()
@@ -42,6 +73,7 @@ function Invoke-WsaScan {
     }
     catch {
         Write-Warning "Port scan skipped: $($_.Exception.Message)"
+        Write-WsaLog -Path $log -Level WARNING -Message "Port scan skipped: $($_.Exception.Message)"
     }
 
     # Add the open ports and the risk score to every machine
@@ -58,8 +90,20 @@ function Invoke-WsaScan {
         if ($machine.Reachable) { $score = Get-WsaRiskScore -Result $findings }
 
         $machine | Add-Member -NotePropertyMembers @{ Ports = $ports; RiskScore = $score }
+
+        # Log what happened to this machine
+        if ($machine.Reachable) {
+            Write-WsaLog -Path $log -Message "$($machine.ComputerName) checked, risk score $score"
+        }
+        else {
+            Write-WsaLog -Path $log -Level WARNING -Message "$($machine.ComputerName) skipped: $($machine.Reason)"
+        }
+        foreach ($check in $machine.Results | Where-Object Status -EQ 'Error') {
+            Write-WsaLog -Path $log -Level ERROR -Message "$($machine.ComputerName) $($check.CheckId): $($check.Reason)"
+        }
     }
-           # Compare with the previous scan. Read it before saving, or we compare the scan with itself
+
+    # Compare with the previous scan. Read it before saving, or we compare the scan with itself
     $comparison = $null
     $previous = Get-WsaLastScan -Path $HistoryPath
     if ($previous) {
@@ -70,11 +114,20 @@ function Invoke-WsaScan {
     $file = Save-WsaScan -Machine $machines -CisVersion $config.CisVersion -Path $HistoryPath
     Write-Verbose "Scan saved in '$file'."
 
-    [pscustomobject]@{
-        ScanDate     = Get-Date
-        PreviousDate = $previous.ScanDate
-        CisVersion   = $config.CisVersion
-        Machines     = $machines
-        Comparison   = $comparison
+    $scan = [pscustomobject]@{
+        SchemaVersion = 1
+        ScanDate      = $scanDate
+        PreviousDate  = $previous.ScanDate
+        CisVersion    = $config.CisVersion
+        Machines      = $machines
+        Comparison    = $comparison
+        ReportFile    = Join-Path -Path $folder -ChildPath 'report.html'
     }
+
+    # Write the report, the JSON export and the last log line
+    Export-WsaReport -Scan $scan -Path $scan.ReportFile | Out-Null
+    $scan | ConvertTo-Json -Depth 6 | Set-Content -Path (Join-Path -Path $folder -ChildPath 'scan.json') -Encoding utf8 -ErrorAction Stop
+    Write-WsaLog -Path $log -Message "Scan finished: $($scan.ReportFile)"
+
+    $scan
 }
