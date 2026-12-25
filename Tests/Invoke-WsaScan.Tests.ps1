@@ -4,8 +4,9 @@ BeforeAll {
 
 Describe 'Invoke-WsaScan' {
     BeforeEach {
-         Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
+        Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
         Mock Invoke-WsaNmapScan { } -ModuleName WinSecAudit
+        Mock Save-WsaScan { } -ModuleName WinSecAudit
         $names = 'PC1', 'PC2'
         Mock Invoke-WsaRemoteCheck { } -ModuleName WinSecAudit
         $names = 'PC1', 'PC2'
@@ -68,6 +69,10 @@ Describe 'Invoke-WsaScan' {
         $machine = Invoke-WsaScan -ComputerName $names
         $machine.RiskScore | Should -Be 10
         Should -Invoke Write-Warning -ModuleName WinSecAudit -Times 1 -Exactly
+    }
+        It 'saves the scan in the history folder' {
+        Invoke-WsaScan -ComputerName $names -HistoryPath 'TestHistory'
+        Should -Invoke Save-WsaScan -ModuleName WinSecAudit -Times 1 -Exactly -ParameterFilter { $Path -eq 'TestHistory' }
     }
 
 }

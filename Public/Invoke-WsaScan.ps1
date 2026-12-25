@@ -10,7 +10,9 @@ function Invoke-WsaScan {
         [pscredential]$Credential,
 
         [ValidateRange(1, 256)]
-        [int]$ThrottleLimit = 32
+        [int]$ThrottleLimit = 32,
+        [string]$HistoryPath = "$PSScriptRoot/../History"       
+       
     )
         # What do we check?
     $config = Get-WsaConfig
@@ -57,6 +59,9 @@ function Invoke-WsaScan {
 
         $machine | Add-Member -NotePropertyMembers @{ Ports = $ports; RiskScore = $score }
     }
+        # Save this scan, so the next one can be compared with it
+    $file = Save-WsaScan -Machine $machines -CisVersion $config.CisVersion -Path $HistoryPath
+    Write-Verbose "Scan saved in '$file'."
 
     $machines
 }
