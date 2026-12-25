@@ -32,5 +32,15 @@ Describe 'Invoke-WsaScan' {
     It 'refuses names and a file together' {
         { Invoke-WsaScan -ComputerName $names -Path 'targets.txt' } | Should -Throw
     }
+        It 'adds a risk score, but not for an unreachable machine' {
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ Status = 'Fail'; Severity = 'High' }) }
+            [pscustomobject]@{ ComputerName = 'PC2'; Reachable = $false; Results = @() }
+        }
+
+        $machines = Invoke-WsaScan -ComputerName $names
+        $machines[0].RiskScore | Should -Be 10
+        $machines[1].RiskScore | Should -BeNullOrEmpty
+    }
 
 }

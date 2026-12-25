@@ -113,6 +113,18 @@
             ExpectedValue  = 14
             Recommendation = 'Set "Minimum password length" to 14 or more in the domain password policy'
         }
-    )
 
+    )
+        
+
+    # Ports that are risky when they are open
+    RiskyPorts   = @(
+        @{ Port = 21; Service = 'FTP'; Severity = 'High'; Recommendation = 'Use SFTP: FTP sends passwords as readable text' }
+        @{ Port = 23; Service = 'Telnet'; Severity = 'High'; Recommendation = 'Use SSH: Telnet sends passwords as readable text' }
+        @{ Port = 139; Service = 'NetBIOS'; Severity = 'Medium'; Recommendation = 'Turn off NetBIOS over TCP/IP' }
+        @{ Port = 445; Service = 'SMB'; Severity = 'Medium'; Recommendation = 'Allow SMB only from machines that need it' }
+        @{ Port = 3389; Service = 'RDP'; Severity = 'Medium'; Recommendation = 'Allow RDP only from the admin machine' }
+        @{ Port = 5900; Service = 'VNC'; Severity = 'High'; Recommendation = 'Remove VNC or allow it only from the admin machine' }
+    )
 }
+

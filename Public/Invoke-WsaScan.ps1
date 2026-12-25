@@ -31,7 +31,16 @@ function Invoke-WsaScan {
     }
     if ($Credential) { $parameters.Credential = $Credential }
 
-    Invoke-WsaRemoteCheck @parameters
+        $machines = @(Invoke-WsaRemoteCheck @parameters)
+
+    # Add the risk score, but not for a machine we could not reach
+    foreach ($machine in $machines) {
+        $score = $null
+        if ($machine.Reachable) { $score = Get-WsaRiskScore -Result $machine.Results }
+        $machine | Add-Member -NotePropertyName RiskScore -NotePropertyValue $score
+    }
+
+    $machines
         <#
     .SYNOPSIS
         Scans Windows machines against the CIS baseline. Only reads, never changes anything.
