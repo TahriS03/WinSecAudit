@@ -2,6 +2,8 @@ BeforeAll {
     . "$PSScriptRoot/../Checks/Test-WsaSmb1.ps1"
     . "$PSScriptRoot/../Private/ConvertTo-WsaCheckResult.ps1"
     . "$PSScriptRoot/../Checks/Test-WsaLlmnr.ps1"
+    . "$PSScriptRoot/../Checks/Test-WsaScriptBlockLogging.ps1"
+    . "$PSScriptRoot/../Checks/Test-WsaAutoRun.ps1"
 }
 
 Describe 'Test-WsaSmb1' {
@@ -54,6 +56,48 @@ Describe 'Test-WsaLlmnr' {
         Mock Test-Path { $false }
 
         $result = Test-WsaLlmnr -ExpectedValue 0
+        $result.Status | Should -BeExactly 'Fail'
+        $result.ActualValue | Should -Be 'Not configured'
+    }
+
+}
+Describe 'Test-WsaScriptBlockLogging' {
+    It 'gives <Expected> when the registry value is <Value>' -ForEach @(
+        @{ Value = 1; Expected = 'Pass' }
+        @{ Value = 0; Expected = 'Fail' }
+        @{ Value = $null; Expected = 'Fail' }
+    ) {
+        Mock Test-Path { $true }
+        Mock Get-ItemProperty { [pscustomobject]@{ EnableScriptBlockLogging = $Value } }
+
+        (Test-WsaScriptBlockLogging -ExpectedValue 1).Status | Should -BeExactly $Expected
+    }
+
+    It 'fails when the policy key does not exist' {
+        Mock Test-Path { $false }
+
+        $result = Test-WsaScriptBlockLogging -ExpectedValue 1
+        $result.Status | Should -BeExactly 'Fail'
+        $result.ActualValue | Should -Be 'Not configured'
+    }
+}
+
+Describe 'Test-WsaAutoRun' {
+    It 'gives <Expected> when the registry value is <Value>' -ForEach @(
+        @{ Value = 255; Expected = 'Pass' }
+        @{ Value = 145; Expected = 'Fail' }
+        @{ Value = $null; Expected = 'Fail' }
+    ) {
+        Mock Test-Path { $true }
+        Mock Get-ItemProperty { [pscustomobject]@{ NoDriveTypeAutoRun = $Value } }
+
+        (Test-WsaAutoRun -ExpectedValue 255).Status | Should -BeExactly $Expected
+    }
+
+    It 'fails when the policy key does not exist' {
+        Mock Test-Path { $false }
+
+        $result = Test-WsaAutoRun -ExpectedValue 255
         $result.Status | Should -BeExactly 'Fail'
         $result.ActualValue | Should -Be 'Not configured'
     }

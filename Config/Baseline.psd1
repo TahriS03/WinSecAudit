@@ -23,5 +23,23 @@
             ExpectedValue  = 0
             Recommendation = 'Set the group policy "Turn off multicast name resolution" to Enabled'
         }
+        @{
+            CheckId        = 'WSA-003'
+            Name           = 'Script block logging enabled'
+            Function       = 'Test-WsaScriptBlockLogging'
+            CisId          = '18.10.86.1'
+            Severity       = 'Medium'
+            ExpectedValue  = 1
+            Recommendation = 'Set the group policy "Turn on PowerShell Script Block Logging" to Enabled'
+        }
+        @{
+            CheckId        = 'WSA-004'
+            Name           = 'AutoPlay disabled'
+            Function       = 'Test-WsaAutoRun'
+            CisId          = '18.10.7.3'
+            Severity       = 'Medium'
+            ExpectedValue  = 255
+            Recommendation = 'Set the group policy "Turn off Autoplay" to Enabled: All drives'
+        }
     )
 }
