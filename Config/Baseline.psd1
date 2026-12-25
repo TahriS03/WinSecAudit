@@ -41,5 +41,32 @@
             ExpectedValue  = 255
             Recommendation = 'Set the group policy "Turn off Autoplay" to Enabled: All drives'
         }
+                @{
+            CheckId        = 'WSA-005'
+            Name           = 'WDigest disabled'
+            Function       = 'Test-WsaWDigest'
+            CisId          = '18.4.8'
+            Severity       = 'High'
+            ExpectedValue  = 0
+            Recommendation = 'Set the group policy "WDigest Authentication" to Disabled'
+        }
+        @{
+            CheckId        = 'WSA-006'
+            Name           = 'RDP protected with NLA'
+            Function       = 'Test-WsaRdpNla'
+            CisId          = '18.10.56.3.9.4'
+            Severity       = 'High'
+            ExpectedValue  = 1
+            Recommendation = 'Turn RDP off, or require Network Level Authentication for remote connections'
+        }
+        @{
+            CheckId        = 'WSA-007'
+            Name           = 'Firewall on for all profiles'
+            Function       = 'Test-WsaFirewall'
+            CisId          = '9.1.1, 9.2.1, 9.3.1'
+            Severity       = 'High'
+            ExpectedValue  = $true
+            Recommendation = 'Run: Set-NetFirewallProfile -All -Enabled True'
+        }
     )
 }
