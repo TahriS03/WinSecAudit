@@ -8,7 +8,7 @@ BeforeAll {
 }
 
 Describe 'Invoke-WsaRemoteCheck' {
-        BeforeEach {
+    BeforeEach {
         # Fake network: PC1 runs the code locally, every other machine is unreachable
         Mock Invoke-Command {
             foreach ($computer in $ComputerName) {
@@ -22,9 +22,10 @@ Describe 'Invoke-WsaRemoteCheck' {
         }
         Mock Write-Warning { }
         Mock Get-SmbServerConfiguration { [pscustomobject]@{ EnableSMB1Protocol = $true } }
-        $computers = 'PC1', 'PC2'
+        $script:computers = 'PC1', 'PC2'
     }
-        It 'returns the check results of a reachable machine' {
+
+    It 'returns the check results of a reachable machine' {
         $machine = Invoke-WsaRemoteCheck -ComputerName $computers -Config $config | Where-Object ComputerName -EQ 'PC1'
         $machine.Reachable | Should -BeTrue
         $machine.Results[0].CheckId | Should -Be 'WSA-001'
@@ -44,5 +45,4 @@ Describe 'Invoke-WsaRemoteCheck' {
         $machine.Results[0].Status | Should -BeExactly 'Error'
         $machine.Results[0].Reason | Should -Be 'Access is denied'
     }
-
 }

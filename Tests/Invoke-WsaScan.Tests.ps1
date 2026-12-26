@@ -10,7 +10,7 @@ Describe 'Invoke-WsaScan' {
         Mock Get-WsaLastScan { } -ModuleName WinSecAudit
         Mock Test-WsaPrerequisite { } -ModuleName WinSecAudit
         Mock Write-WsaSummary { } -ModuleName WinSecAudit
-        $names = 'PC1', 'PC2'
+        $script:names = 'PC1', 'PC2'
 
         # Tests write their reports in a temporary folder
         $PSDefaultParameterValues = @{ 'Invoke-WsaScan:ReportPath' = "$TestDrive/Reports" }

@@ -4,8 +4,8 @@ BeforeAll {
 
 Describe 'Export-WsaReport' {
     BeforeEach {
-        $scan = Get-Content -Path "$PSScriptRoot/SampleScan.json" -Raw | ConvertFrom-Json
-        $file = "$TestDrive/Reports/report.html"
+        $script:scan = Get-Content -Path "$PSScriptRoot/SampleScan.json" -Raw | ConvertFrom-Json
+        $script:file = "$TestDrive/Reports/report.html"
     }
 
     It 'writes the file and returns the path' {

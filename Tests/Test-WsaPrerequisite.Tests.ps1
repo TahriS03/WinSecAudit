@@ -5,8 +5,8 @@ BeforeAll {
 Describe 'Test-WsaPrerequisite' {
     BeforeEach {
         Mock Get-Command { 'nmap' }
-        $config = @{ Checks = @(@{ CheckId = 'WSA-001'; Function = 'Test-WsaSmb1' }) }
-        $history = "$TestDrive/History"
+        $script:config = @{ Checks = @(@{ CheckId = 'WSA-001'; Function = 'Test-WsaSmb1' }) }
+        $script:history = "$TestDrive/History"
     }
 
     It 'returns nothing when everything is ready' {

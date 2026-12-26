@@ -13,7 +13,7 @@ BeforeAll {
 
 Describe 'Scan history' {
     BeforeEach {
-        $history = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid())
+        $script:history = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid())
     }
 
     It 'saves a scan and reads the same data back' {

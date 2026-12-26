@@ -2,6 +2,11 @@ function Invoke-WsaScan {
     <#
     .SYNOPSIS
         Scans Windows machines against the CIS baseline. Only reads, never changes anything.
+    .DESCRIPTION
+        Runs all checks of Config/Baseline.psd1 on many machines at the same time over WinRM, and scans
+        their risky ports with Nmap. Every machine gets a risk score from 0 (safe) to 100 (high risk).
+        The scan is compared with the previous one and written to an HTML report, a JSON file and a log.
+        A machine that does not answer is skipped with a warning.
     .PARAMETER ComputerName
         One or more machines to scan.
     .PARAMETER Path
@@ -16,8 +21,12 @@ function Invoke-WsaScan {
         The folder for the reports. Every scan gets its own folder with report.html, scan.json and scan.log.
     .EXAMPLE
         Invoke-WsaScan -ComputerName CLIENT01, CLIENT02
+        Scans two machines with your own account.
     .EXAMPLE
         Invoke-WsaScan -Path ./targets.txt -Credential (Get-Credential)
+        Scans all machines in a file and asks for an account.
+    .OUTPUTS
+        One scan object with Machines, Comparison and ReportFile.
     #>
     [CmdletBinding()]
     param(
