@@ -6,6 +6,9 @@ BeforeDiscovery {
 
 Describe 'Every check gives an error when it cannot read the setting' {
     BeforeAll {
+        # Windows Server does not always have this command, and Pester can only mock a command that exists
+        function Get-BitLockerVolume { [CmdletBinding()] param($MountPoint) throw "Not mocked: $MountPoint" }
+
         # Every command that a check uses to measure is refused
         Mock Test-Path { $true }
         Mock Get-ItemProperty { throw 'Access is denied' }

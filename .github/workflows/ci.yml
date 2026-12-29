@@ -1,0 +1,31 @@
+name: CI
+
+# Run on every push and every pull request
+on: [push, pull_request]
+
+# The workflow can read the code, but cannot change the repository
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Pester and PSScriptAnalyzer
+        run: |
+          Install-Module Pester -RequiredVersion 5.9.2 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+
+      # -CI gives an error code when a test fails, and that stops the build
+      - name: Run the tests
+        run: Invoke-Pester -Path ./Tests -CI
+
+      # -EnableExit uses the number of findings as error code, so 0 is the only good result
+      - name: Run the analyzer
+        run: Invoke-ScriptAnalyzer -Path . -Recurse -EnableExit

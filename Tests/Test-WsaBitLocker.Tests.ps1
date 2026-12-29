@@ -1,5 +1,8 @@
 BeforeAll {
     . "$PSScriptRoot/../Checks/Test-WsaBitLocker.ps1"
+
+    # Windows Server does not always have this command, and Pester can only mock a command that exists
+    function Get-BitLockerVolume { [CmdletBinding()] param($MountPoint) throw "Not mocked: $MountPoint" }
 }
 
 Describe 'Test-WsaBitLocker' {

@@ -1,5 +1,7 @@
 # WinSecAudit (WSA)
 
+[![CI](https://github.com/TahriS03/WinSecAudit/actions/workflows/ci.yml/badge.svg)](https://github.com/TahriS03/WinSecAudit/actions/workflows/ci.yml)
+
 WinSecAudit is a PowerShell module that checks Windows machines in a domain against a baseline based on the CIS Benchmark for Windows 11 Enterprise v3.0.0.
 
 WSA is **read-only**: it finds and reports problems, but never changes a setting on the machines it scans.
@@ -105,6 +107,8 @@ Invoke-ScriptAnalyzer -Path . -Recurse
 ```
 
 The tests replace remote connections with mocks, so they do not need a lab.
+
+GitHub Actions runs the tests and the analyzer on every push and pull request. The build fails when a test fails or when the analyzer finds something. See `.github/workflows/ci.yml`.
 
 ## Sources
 
