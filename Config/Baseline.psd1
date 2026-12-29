@@ -125,6 +125,16 @@
             WhyItMatters   = 'Short passwords can be guessed or cracked quickly.'
             Recommendation = 'Set "Minimum password length" to 14 or more in the domain password policy'
         }
+        @{
+            CheckId        = 'WSA-013'
+            Name           = 'SMB signing required'
+            Function       = 'Test-WsaSmbSigning'
+            CisId          = '2.3.9.2'
+            Severity       = 'Medium'
+            ExpectedValue  = $true
+            WhyItMatters   = 'Without required signing, an attacker on the network can forward the logon of someone else to this machine and get in.'
+            Recommendation = 'Set the group policy "Microsoft network server: Digitally sign communications (always)" to Enabled'
+        }
     )
 
     # Ports that are risky when they are open

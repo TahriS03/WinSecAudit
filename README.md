@@ -10,7 +10,7 @@ WSA is **read-only**: it finds and reports problems, but never changes a setting
 
 ## What it does
 
-- Runs 12 security checks on many machines at the same time, over WinRM
+- Runs 13 security checks on many machines at the same time, over WinRM
 - Finds risky open ports with Nmap
 - Gives every machine a risk score from 0 (safe) to 100 (high risk)
 - Compares every scan with the previous one: what is fixed, new or still open
@@ -74,6 +74,7 @@ Every scan gets its own folder in `Reports`. The history for the comparison is i
 | WSA-010 | BitLocker on the Windows drive | 18.10.9 (section) | Medium |
 | WSA-011 | Only allowed local administrators | own check | High |
 | WSA-012 | Minimum password length | 1.1.4 | Medium |
+| WSA-013 | SMB signing required | 2.3.9.2 | Medium |
 
 Every check gives **Pass**, **Fail** or **Error**. Error means that the setting could not be read, so the result is unknown.
 
