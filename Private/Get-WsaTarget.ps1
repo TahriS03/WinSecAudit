@@ -7,7 +7,7 @@ function Get-WsaTarget{
             [Parameter(Mandatory, ParameterSetName = 'ByFile')]
             [string]$Path)
 
-        
+
         if ($Path -like '*.csv'){
             $names = (Import-Csv -Path $Path -ErrorAction Stop).ComputerName
         }
@@ -15,7 +15,7 @@ function Get-WsaTarget{
             $names = Get-Content -Path  $Path -ErrorAction Stop
         }
         else{
-            $names = $ComputerName 
+            $names = $ComputerName
         }
         $targets = $names |
         ForEach-Object { "$_".Trim() } |
@@ -39,6 +39,5 @@ function Get-WsaTarget{
     .EXAMPLE
         Get-WsaTarget -Path ./targets.txt
     #>
-    
 
- 
+

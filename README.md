@@ -30,7 +30,7 @@ WSA is **read-only**: it finds and reports problems, but never changes a setting
 ## Install
 
 ```powershell
-git clone <the address of this repository>
+git clone https://github.com/TahriS03/WinSecAudit
 cd WinSecAudit
 Import-Module ./WinSecAudit.psd1
 ```

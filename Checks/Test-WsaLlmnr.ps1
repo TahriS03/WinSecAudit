@@ -42,4 +42,3 @@ function Test-WsaLlmnr {
         Reason      = $reason
     }
 }
-    

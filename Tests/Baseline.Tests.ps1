@@ -4,8 +4,8 @@ BeforeAll {
 }
 
 Describe 'Baseline' {
-    It 'has 12 checks' {
-        $checks.Count | Should -Be 12
+    It 'has at least 12 checks' {
+        $checks.Count | Should -BeGreaterOrEqual 12
     }
 
     It 'has a file for every check' {

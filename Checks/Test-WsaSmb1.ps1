@@ -5,10 +5,10 @@ Function Test-WsaSmb1{
     $actual = (Get-SmbServerConfiguration -ErrorAction Stop ).EnableSMB1Protocol
 
     if ($actual -eq $ExpectedValue)
-     {$status = 'Pass'} 
+     {$status = 'Pass'}
      else{
         $status = 'Fail'
-     } 
+     }
      if($actual){
         $reason = 'Smbv1 is turned on.'
     }
@@ -18,7 +18,7 @@ Function Test-WsaSmb1{
     [pscustomobject]@{
         status = $status
         ActualValue = $actual
-        Reason = $reason   
+        Reason = $reason
      }
          <#
     .SYNOPSIS

@@ -17,7 +17,7 @@ BeforeAll{
 it 'exports all public functions'{
 $exptected = @((Get-ChildItem -Path "$root/Public" -Filter '*.ps1').BaseName|Sort-Object)
 $actual = @((Get-Module -Name WinSecAudit).ExportedFunctions.Keys | Sort-Object)
-$actual  -join ',' | Should -Be ($exptected -join ',') 
+$actual  -join ',' | Should -Be ($exptected -join ',')
 }
 }
 
