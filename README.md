@@ -12,6 +12,7 @@ WSA is **read-only**: it finds and reports problems, but never changes a setting
 
 - Runs 13 security checks on many machines at the same time, over WinRM
 - Finds risky open ports with Nmap
+- Shows attack chains: weak settings that are worse together
 - Gives every machine a risk score from 0 (safe) to 100 (high risk)
 - Compares every scan with the previous one: what is fixed, new or still open
 - Writes an HTML report, a JSON file and a log for every scan
@@ -79,6 +80,22 @@ Every scan gets its own folder in `Reports`. The history for the comparison is i
 Every check gives **Pass**, **Fail** or **Error**. Error means that the setting could not be read, so the result is unknown.
 
 **Risk score:** every Fail adds points (High 10, Medium 5, Low 1), risky open ports included. The maximum is 100.
+
+## The attack chains
+
+Some weak settings are worse together. The rules are in `AttackChains` in `Config/Baseline.psd1`.
+
+| Id | Attack chain | Parts | Severity |
+|---|---|---|---|
+| CHAIN-01 | NTLM relay | WSA-002 (LLMNR) + WSA-013 (SMB signing) | High |
+| CHAIN-02 | Credential theft and lateral movement | WSA-005 (WDigest) + WSA-011 (local administrators) | High |
+| CHAIN-03 | Exposed remote desktop | WSA-006 (NLA) + port 3389 open | High |
+
+- **Found:** every part is a Fail.
+- **Unknown:** a part could not be measured, and no part is a Pass. So it can be there.
+- One Pass breaks the chain, and then it is not shown.
+
+The chains do not change the risk score, because their parts are already counted. WSA looks at one machine at a time. In a real NTLM relay, the logon is captured on one machine and used on another, so also look at the parts on different machines.
 
 ## Add your own check
 

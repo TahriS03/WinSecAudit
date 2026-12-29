@@ -37,6 +37,21 @@ function Get-WsaConfig {
     $duplicates = $config.Checks.CheckId | Group-Object | Where-Object Count -GT 1
     if ($duplicates) { throw "Duplicate CheckId in baseline: $($duplicates.Name -join ', ')." }
 
+    # A chain with a part that we never measure can never be found, so refuse it
+    $knownParts = @($config.Checks.CheckId) + @($config.RiskyPorts | ForEach-Object { "Port $($_.Port)" })
+
+    foreach ($chain in $config.AttackChains) {
+        foreach ($key in 'ChainId', 'Name', 'Severity', 'Parts', 'Explanation', 'Recommendation') {
+            if (-not $chain[$key]) { throw "Attack chain '$($chain.ChainId)' is missing the setting '$key'." }
+        }
+        if ($chain.Severity -notin 'High', 'Medium', 'Low') {
+            throw "Attack chain '$($chain.ChainId)' has an invalid severity: '$($chain.Severity)'."
+        }
+        foreach ($part in $chain.Parts) {
+            if ($part -notin $knownParts) { throw "Attack chain '$($chain.ChainId)' has an unknown part: '$part'." }
+        }
+    }
+
     Write-Verbose "Loaded $($config.Checks.Count) check(s) from '$Path'."
     $config
 }

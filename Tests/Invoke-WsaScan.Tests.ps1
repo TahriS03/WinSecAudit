@@ -67,6 +67,36 @@ Describe 'Invoke-WsaScan' {
         $machine.RiskScore | Should -Be 15
     }
 
+    It 'adds the attack chains to the machine and the JSON, but not to the score' {
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @(
+                    [pscustomobject]@{ CheckId = 'WSA-002'; Status = 'Pass'; Severity = 'Medium' }
+                    [pscustomobject]@{ CheckId = 'WSA-005'; Status = 'Fail'; Severity = 'High' }
+                    [pscustomobject]@{ CheckId = 'WSA-006'; Status = 'Pass'; Severity = 'High' }
+                    [pscustomobject]@{ CheckId = 'WSA-011'; Status = 'Fail'; Severity = 'High' }
+                )
+            }
+        }
+
+        $scan = Invoke-WsaScan -ComputerName $names -ReportPath "$TestDrive/Chains"
+        $scan.Machines[0].AttackChains.ChainId | Should -Be 'CHAIN-02'
+        $scan.Machines[0].AttackChains.Status | Should -Be 'Found'
+        $scan.Machines[0].RiskScore | Should -Be 20
+
+        $json = Get-Content -Path "$(Split-Path -Path $scan.ReportFile -Parent)/scan.json" -Raw | ConvertFrom-Json
+        $json.Machines[0].AttackChains[0].Parts | Should -Be 'WSA-005: Fail', 'WSA-011: Fail'
+    }
+
+    It 'never calls an unreachable machine free of attack chains' {
+        Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
+            [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $false; Reason = 'No answer'; Results = @() }
+        }
+
+        $chains = (Invoke-WsaScan -ComputerName $names).Machines[0].AttackChains
+        $chains.Count | Should -Be 3
+        $chains.Status | Sort-Object -Unique | Should -Be 'Unknown'
+    }
+
     It 'gives a warning and continues when Nmap fails' {
         Mock Invoke-WsaRemoteCheck -ModuleName WinSecAudit {
             [pscustomobject]@{ ComputerName = 'PC1'; Reachable = $true; Results = @([pscustomobject]@{ Status = 'Fail'; Severity = 'High' }) }

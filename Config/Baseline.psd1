@@ -137,6 +137,34 @@
         }
     )
 
+    # Weak settings that are worse together. A part is a CheckId or 'Port' with a number from RiskyPorts
+    AttackChains = @(
+        @{
+            ChainId        = 'CHAIN-01'
+            Name           = 'NTLM relay'
+            Severity       = 'High'
+            Parts          = @('WSA-002', 'WSA-013')
+            Explanation    = 'With LLMNR on, an attacker on the network can capture a logon from this machine and forward it to another one. Without required SMB signing, this machine also accepts a logon that was captured somewhere else.'
+            Recommendation = 'Require SMB signing (WSA-013), so a forwarded logon is refused. Turning off LLMNR (WSA-002) also breaks the chain.'
+        }
+        @{
+            ChainId        = 'CHAIN-02'
+            Name           = 'Credential theft and lateral movement'
+            Severity       = 'High'
+            Parts          = @('WSA-005', 'WSA-011')
+            Explanation    = 'Every extra local administrator can read the memory of Windows. With WDigest on, passwords are in there as readable text. An attacker can use them to log on to other machines.'
+            Recommendation = 'Turn off WDigest (WSA-005), so there are no readable passwords in memory. Removing the extra administrators (WSA-011) also breaks the chain.'
+        }
+        @{
+            ChainId        = 'CHAIN-03'
+            Name           = 'Exposed remote desktop'
+            Severity       = 'High'
+            Parts          = @('WSA-006', 'Port 3389')
+            Explanation    = 'Port 3389 is open and NLA is off, so anyone who can reach this machine gets the logon screen without proving who they are. That helps to guess passwords and to abuse flaws in Remote Desktop.'
+            Recommendation = 'Require NLA or turn off Remote Desktop (WSA-006). Closing port 3389 also breaks the chain.'
+        }
+    )
+
     # Ports that are risky when they are open
     RiskyPorts   = @(
         @{ Port = 21; Service = 'FTP'; Severity = 'High'; Recommendation = 'Use SFTP: FTP sends passwords as readable text' }

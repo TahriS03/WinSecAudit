@@ -10,9 +10,13 @@
         { "CheckId": "WSA-006", "Name": "RDP protected with NLA", "CisId": "18.10.56.3.9.4", "Severity": "High", "Status": "Fail", "ActualValue": 0, "ExpectedValue": 1, "Reason": "NLA is off.", "Recommendation": "Turn on Network Level Authentication." },
         { "CheckId": "WSA-010", "Name": "BitLocker on the Windows drive", "CisId": "18.10.9 (section)", "Severity": "High", "Status": "Error", "ActualValue": null, "ExpectedValue": "On", "Reason": "BitLocker is not available on this machine.", "Recommendation": "Turn on BitLocker." }
       ],
-      "Ports": [ { "Port": 3389, "Service": "RDP", "Severity": "Medium", "Status": "Fail", "Recommendation": "Allow RDP only from admin machines." } ]
+      "Ports": [ { "Port": 3389, "Service": "RDP", "Severity": "Medium", "Status": "Fail", "Recommendation": "Allow RDP only from admin machines." } ],
+      "AttackChains": [
+        { "ChainId": "CHAIN-01", "Name": "NTLM relay", "Severity": "High", "Status": "Unknown", "Parts": [ "WSA-002: Fail", "WSA-013: Error" ], "Explanation": "A captured logon can be forwarded.", "Recommendation": "Require SMB signing." },
+        { "ChainId": "CHAIN-03", "Name": "Exposed remote desktop", "Severity": "High", "Status": "Found", "Parts": [ "WSA-006: Fail", "Port 3389: Fail" ], "Explanation": "Anyone can reach the logon screen.", "Recommendation": "Require NLA." }
+      ]
     },
-    { "ComputerName": "CLIENT02", "Reachable": false, "Reason": "The machine does not answer.", "RiskScore": null, "Results": [], "Ports": null }
+    { "ComputerName": "CLIENT02", "Reachable": false, "Reason": "The machine does not answer.", "RiskScore": null, "Results": [], "Ports": null, "AttackChains": [] }
   ],
   "Comparison": [
     {

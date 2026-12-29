@@ -53,11 +53,25 @@ function Export-WsaReport {
         ConvertTo-Html -Fragment
 
     # 3. Details per machine, problems first
-    $statusOrder = @{ Fail = 0; Error = 1; Pass = 2 }
+    $statusOrder = @{ Found = 0; Unknown = 1; Fail = 0; Error = 1; Pass = 2 }
     $severityOrder = @{ High = 0; Medium = 1; Low = 2 }
 
     foreach ($machine in $Scan.Machines) {
         $body += "<h2>$([System.Net.WebUtility]::HtmlEncode($machine.ComputerName))</h2>"
+
+        # Attack chains first: these are the most urgent
+        if ($machine.AttackChains) {
+            $body += '<h3>Attack chains</h3>'
+            $body += $machine.AttackChains |
+                Sort-Object -Property { $statusOrder[$_.Status] }, { $severityOrder[$_.Severity] } |
+                Select-Object Name, Severity, Status,
+                    @{ Name = 'Parts'; Expression = { $_.Parts -join ', ' } },
+                    Explanation,
+                    @{ Name = 'How to break it'; Expression = { $_.Recommendation } } |
+                ConvertTo-Html -Fragment
+        }
+        elseif ($null -eq $machine.AttackChains) { $body += '<p>The attack chains were not checked.</p>' }
+        else { $body += '<p>No attack chains found.</p>' }
 
         if ($machine.Reachable) {
             $body += $machine.Results |
@@ -82,9 +96,11 @@ function Export-WsaReport {
     }
 
     # 4. Give every status a color
-    $body = $body -replace '<td>(Fail|New finding|New port)</td>', '<td class="bad">$1</td>'
+    $body = $body -replace '<td>(Fail|Found|New finding|New port)</td>', '<td class="bad">$1</td>'
     $body = $body -replace '<td>(Pass|Fixed|Closed port)</td>', '<td class="good">$1</td>'
     $body = $body -replace '<td>(Error|Missing|Not measurable)</td>', '<td class="unknown">$1</td>'
+    # -creplace looks at capitals: only the status Unknown, not the word unknown in the overview
+    $body = $body -creplace '<td>(Unknown)</td>', '<td class="unknown">$1</td>'
 
     # 5. Put it in one file. The CSS goes inside, so you can mail the report as one file
     $css = Get-Content -Path "$PSScriptRoot/../Config/Report.css" -Raw -ErrorAction Stop

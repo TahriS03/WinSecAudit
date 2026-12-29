@@ -58,6 +58,16 @@ Describe 'Compare-WsaScan' {
         $result.Changes.State | Should -Be 'Open', 'New port', 'Closed port'
     }
 
+    It 'works with an old scan that has no attack chains' {
+        $old = Get-FakeMachine 'PC1' 'Fail' -Score 10 | ConvertTo-Json -Depth 6 | ConvertFrom-Json
+        $new = Get-FakeMachine 'PC1' 'Fail' -Score 10
+        $new | Add-Member -NotePropertyName AttackChains -NotePropertyValue @([pscustomobject]@{ ChainId = 'CHAIN-01'; Status = 'Found' })
+
+        $result = Compare-WsaScan -Previous $old -Current $new
+        $result.Changes.State | Should -Be 'Open'
+        $result.ScoreChange | Should -Be 0
+    }
+
     It 'calculates the score change' {
         $result = Compare-WsaScan -Previous (Get-FakeMachine 'PC1' 'Fail' -Score 30) -Current (Get-FakeMachine 'PC1' 'Pass' -Score 20)
         $result.ScoreChange | Should -Be -10

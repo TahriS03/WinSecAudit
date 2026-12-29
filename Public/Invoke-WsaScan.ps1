@@ -5,6 +5,7 @@ function Invoke-WsaScan {
     .DESCRIPTION
         Runs all checks of Config/Baseline.psd1 on many machines at the same time over WinRM, and scans
         their risky ports with Nmap. Every machine gets a risk score from 0 (safe) to 100 (high risk).
+        Weak settings that are worse together are shown as attack chains.
         The scan is compared with the previous one and written to an HTML report, a JSON file and a log.
         A machine that does not answer is skipped with a warning.
     .PARAMETER ComputerName
@@ -99,7 +100,7 @@ function Invoke-WsaScan {
 
     Write-Progress -Activity 'WinSecAudit' -Status 'Step 3 of 3: writing the report' -PercentComplete 90
 
-    # Add the open ports and the risk score to every machine
+    # Add the open ports, the risk score and the attack chains to every machine
     foreach ($machine in $machines) {
         $ports = $null
         $score = $null
@@ -112,7 +113,10 @@ function Invoke-WsaScan {
         }
         if ($machine.Reachable) { $score = Get-WsaRiskScore -Result $findings }
 
-        $machine | Add-Member -NotePropertyMembers @{ Ports = $ports; RiskScore = $score }
+        # The chains do not count in the score, because their parts already do
+        $chains = @(Get-WsaAttackChain -Chain $config.AttackChains -Result @($machine.Results) -Port $ports)
+
+        $machine | Add-Member -NotePropertyMembers @{ Ports = $ports; RiskScore = $score; AttackChains = $chains }
 
         # Log what happened to this machine
         if ($machine.Reachable) {
